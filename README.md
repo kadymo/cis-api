@@ -1,8 +1,11 @@
 # CIS API 
 
+![alt text](<images/image project.png>)
+
 The CIS API manages topics, ideas, and votes within the system. 
 It extends the functionalities of the legacy system, allowing collaboration among authenticated users and adding new operations beyond user CRUD.
 
+![alt text](<images/image cis.png>)
 
 ### OBJECTIVE 
 - Implement create, edit, read, and delete operations for topics, ideas, and votes.
@@ -23,6 +26,5 @@ It extends the functionalities of the legacy system, allowing collaboration amon
 - API: RESTful
 - Language: C#
 - Database: MySQL (RDBMS) -> MongoDB (NoSQL)
-- Testing: Postman, CLI
 - Version Control: Git/GitLab
 - Methodology: SCRUM 
