@@ -1,5 +1,9 @@
+using System.Text;
 using cis.Data;
+using cis.Services;
+using Endpoints;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +14,31 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseMySQL(builder
         .GetConnectionString("MySqlConnection")
 ));
 
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped<TopicService>();
+
+builder.Services.AddAuthentication("Bearer")
+    .AddJwtBearer(options =>
+    {
+        var key = builder.Configuration["Jwt:Key"];
+ 
+        byte[] keyBytes = Encoding.UTF8.GetBytes(key);
+        
+        var symmetricKey = new SymmetricSecurityKey(keyBytes);
+        
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            IssuerSigningKey = symmetricKey,
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+        };
+    });
+
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -19,6 +48,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
+app.MapTopicEndpoints();
 
 app.Run();
