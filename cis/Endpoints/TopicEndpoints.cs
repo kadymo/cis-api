@@ -11,14 +11,42 @@ public static class TopicEndpoints
             
         route.MapGet("/{id}", async (String id, TopicService service) =>
         {
-            var topic = await service.GetTopicById(id);
-            return Results.Ok(topic);
+            try
+            {
+                var topic = await service.GetTopicById(id);
+                return Results.Ok(topic);
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new
+                {
+                    success = false,
+                    status = 400,
+                    message = e.Message
+                });
+            }
         });
 
         route.MapPost("/", async (TopicDto dto, TopicService service) =>
         {
-            var topic = await service.CreateTopic(dto);
-            return Results.Ok(topic);
+            try
+            {
+                var topic = await service.CreateTopic(dto);
+                return Results.Ok(topic);
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new
+                {
+                    success = false,
+                    status = 400,
+                    message = e.Message
+                });
+            }
+            catch (UnauthorizedAccessException e)
+            {
+                return Results.Unauthorized();
+            }
         });
     }
 

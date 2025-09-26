@@ -2,17 +2,18 @@
 using cis.Data;
 using cis.DTOs;
 using cis.Models;
+using cis.Repository;
 
 namespace cis.Services;
 
 public class TopicService
 {
-    private readonly AppDbContext _context;
+    private readonly ITopicRepository _repository;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public TopicService(AppDbContext context, IHttpContextAccessor httpContextAccessor)
+    public TopicService(ITopicRepository repository, IHttpContextAccessor httpContextAccessor)
     {
-        _context = context;
+        _repository = repository;
         _httpContextAccessor = httpContextAccessor;
     }
 
@@ -33,8 +34,13 @@ public class TopicService
     
     public async Task<Topic> GetTopicById(String id)
     {
-        var topic = await _context.FindAsync<Topic>(id);
-        return topic;
+        if (Guid.TryParse(id, out Guid topicId))
+        { 
+            var topic = await _repository.GetTopicByIdAsync(topicId);
+            return topic;
+        }
+        
+        throw new ArgumentException("Invalid topic id.");
     }
 
     public async Task<Topic> CreateTopic(TopicDto topicDto)
@@ -43,6 +49,16 @@ public class TopicService
         if (currentUserId == null)
         {
             throw new UnauthorizedAccessException("User not authenticated.");
+        }
+
+        if (String.IsNullOrEmpty(topicDto.title) || String.IsNullOrEmpty(topicDto.description))
+        {
+            throw new ArgumentException("Topic title and description are required.");
+        }
+
+        if (await _repository.ExistsTopicByTitleAsync(topicDto.title))
+        {
+            throw new ArgumentException("Topic with this title already exists.");
         }
         
         var topic = new Topic
@@ -53,9 +69,9 @@ public class TopicService
             Description = topicDto.description,
         };
         
-        await _context.AddAsync(topic);
-        await _context.SaveChangesAsync();
-        
-        return topic;
+        var createdTopic = await _repository.AddTopicAsync(topic);
+        return createdTopic;
     }
+    
+    
 }
