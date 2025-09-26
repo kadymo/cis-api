@@ -49,6 +49,11 @@ public class TopicService
         {
             throw new UnauthorizedAccessException("User not authenticated.");
         }
+
+        if (String.IsNullOrEmpty(topicDto.title) || String.IsNullOrEmpty(topicDto.description))
+        {
+            throw new ArgumentException("Topic title and description are required.");
+        }
         
         var topic = new Topic
         {
