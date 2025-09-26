@@ -33,8 +33,13 @@ public class TopicService
     
     public async Task<Topic> GetTopicById(String id)
     {
-        var topic = await _context.FindAsync<Topic>(id);
-        return topic;
+        if (Guid.TryParse(id, out Guid topicId))
+        { 
+            var topic = await _context.FindAsync<Topic>(topicId);
+            return topic;
+        }
+        
+        throw new ArgumentException("Invalid topic id.");
     }
 
     public async Task<Topic> CreateTopic(TopicDto topicDto)
