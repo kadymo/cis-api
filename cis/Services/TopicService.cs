@@ -2,17 +2,18 @@
 using cis.Data;
 using cis.DTOs;
 using cis.Models;
+using cis.Repository;
 
 namespace cis.Services;
 
 public class TopicService
 {
-    private readonly AppDbContext _context;
+    private readonly ITopicRepository _repository;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public TopicService(AppDbContext context, IHttpContextAccessor httpContextAccessor)
+    public TopicService(ITopicRepository repository, IHttpContextAccessor httpContextAccessor)
     {
-        _context = context;
+        _repository = repository;
         _httpContextAccessor = httpContextAccessor;
     }
 
@@ -35,7 +36,7 @@ public class TopicService
     {
         if (Guid.TryParse(id, out Guid topicId))
         { 
-            var topic = await _context.FindAsync<Topic>(topicId);
+            var topic = await _repository.GetTopicByIdAsync(topicId);
             return topic;
         }
         
@@ -54,6 +55,11 @@ public class TopicService
         {
             throw new ArgumentException("Topic title and description are required.");
         }
+
+        if (await _repository.ExistsTopicByTitleAsync(topicDto.title))
+        {
+            throw new ArgumentException("Topic with this title already exists.");
+        }
         
         var topic = new Topic
         {
@@ -63,9 +69,9 @@ public class TopicService
             Description = topicDto.description,
         };
         
-        await _context.AddAsync(topic);
-        await _context.SaveChangesAsync();
-        
-        return topic;
+        var createdTopic = await _repository.AddTopicAsync(topic);
+        return createdTopic;
     }
+    
+    
 }

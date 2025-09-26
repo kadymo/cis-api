@@ -1,5 +1,6 @@
 using System.Text;
 using cis.Data;
+using cis.Repository;
 using cis.Services;
 using Endpoints;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,8 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseMySQL(builder
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<TopicService>();
+
+builder.Services.AddScoped<ITopicRepository, TopicRepository>();
 
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer(options =>
