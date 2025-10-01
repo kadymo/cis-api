@@ -43,6 +43,12 @@ public class TopicService
         throw new ArgumentException("Invalid topic id.");
     }
 
+    public async Task<List<Topic>> GetAllTopics()
+    {
+        var topics = await _repository.GetAllTopicsAsync();
+        return topics;
+    }
+
     public async Task<Topic> CreateTopic(TopicDto topicDto)
     {
         var currentUserId = GetUserId();

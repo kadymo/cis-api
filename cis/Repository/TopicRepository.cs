@@ -12,6 +12,11 @@ public class TopicRepository : ITopicRepository
     {
         _context = context;
     }
+
+    public async Task<List<Topic>> GetAllTopicsAsync()
+    {
+        return await _context.Topics.ToListAsync();
+    }
     
     public async Task<Topic> GetTopicByIdAsync(Guid id)
     { 
