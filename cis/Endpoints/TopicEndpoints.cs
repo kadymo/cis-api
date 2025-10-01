@@ -27,6 +27,19 @@ public static class TopicEndpoints
             }
         });
 
+        route.MapGet("/", async (TopicService service) =>
+        {
+            try
+            {
+                var topics = await service.GetAllTopics();
+                return Results.Ok(topics);
+            }
+            catch (UnauthorizedAccessException e)
+            {
+                return Results.Unauthorized();
+            }
+        });
+
         route.MapPost("/", async (TopicDto dto, TopicService service) =>
         {
             try
