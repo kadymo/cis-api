@@ -4,6 +4,7 @@ namespace cis.Repository;
 
 public interface ITopicRepository
 {
+    Task<List<Topic>> GetAllTopicsAsync();
     Task<Topic> GetTopicByIdAsync(Guid id);
     Task<Topic> GetTopicByTitleAsync(string title);
     
