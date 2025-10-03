@@ -84,14 +84,12 @@ public class IdeaService
     // CREATE - Create new idea
     public async Task<IdeaResponseDto> CreateIdea(IdeaDto ideaDto)
     {
-        // Validate user authentication
         var currentUserId = GetUserId();
         if (currentUserId == null)
         {
             throw new UnauthorizedAccessException("User not authenticated.");
         }
 
-        // Validate required fields
         if (string.IsNullOrWhiteSpace(ideaDto.Title))
         {
             throw new ArgumentException("Idea title is required.");
@@ -107,20 +105,27 @@ public class IdeaService
             throw new ArgumentException("Topic id is required.");
         }
 
-        // Validate topic id format
         if (!Guid.TryParse(ideaDto.TopicId, out Guid topicGuid))
         {
             throw new ArgumentException("Invalid topic id format.");
         }
 
-        // Verify if topic exists
         var topic = await _topicRepository.GetTopicByIdAsync(topicGuid);
         if (topic == null)
         {
             throw new KeyNotFoundException($"Topic with id {ideaDto.TopicId} does not exist.");
         }
 
-        // Create new idea
+        if (ideaDto.Title.Trim().Length > 200)
+        {
+            throw new ArgumentException("Title cannot exceed 200 characters.");
+        }
+
+        if (ideaDto.Description.Trim().Length > 2000)
+        {
+            throw new ArgumentException("Description cannot exceed 2000 characters.");
+        }
+
         var idea = new Idea
         {
             Id = Guid.NewGuid(),

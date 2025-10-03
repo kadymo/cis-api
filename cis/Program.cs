@@ -18,8 +18,10 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseMySQL(builder
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<TopicService>();
+builder.Services.AddScoped<IdeaService>();
 
 builder.Services.AddScoped<ITopicRepository, TopicRepository>();
+builder.Services.AddScoped<IIdeaRepository, IdeaRepository>();
 
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer(options =>
