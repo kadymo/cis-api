@@ -25,11 +25,11 @@ builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer(options =>
     {
         var key = builder.Configuration["Jwt:Key"];
- 
+
         byte[] keyBytes = Encoding.UTF8.GetBytes(key);
-        
+
         var symmetricKey = new SymmetricSecurityKey(keyBytes);
-        
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             IssuerSigningKey = symmetricKey,
@@ -55,5 +55,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapTopicEndpoints();
+app.MapIdeaEndpoints();
 
 app.Run();
