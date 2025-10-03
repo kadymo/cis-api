@@ -5,7 +5,7 @@ namespace cis.Models;
 public class Vote
 {
     public Guid Id { get; set; }
-    public string IdeaId { get; set; }
+    public Guid IdeaId { get; set; }
     public string UserId { get; set; }
     
     public string Title { get; set; }
