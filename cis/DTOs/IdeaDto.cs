@@ -4,7 +4,7 @@ public record IdeaDto(string TopicId, string Title, string Description);
 
 public record IdeaResponseDto(
     Guid Id,
-    string TopicId,
+    Guid TopicId,
     string UserId,
     string Title,
     string Description,

@@ -48,14 +48,12 @@ public class IdeaService
         );
     }
 
-    // READ - Get all ideas
     public async Task<IEnumerable<IdeaResponseDto>> GetAllIdeas()
     {
         var ideas = await _ideaRepository.GetAllIdeasAsync();
         return ideas.Select(MapToResponseDto);
     }
 
-    // READ - Get ideas by user
     public async Task<IEnumerable<IdeaResponseDto>> GetIdeasByUser(string userId)
     {
         if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out _))
@@ -67,7 +65,6 @@ public class IdeaService
         return ideas.Select(MapToResponseDto);
     }
 
-    // READ - Get ideas by topic
     public async Task<IEnumerable<IdeaResponseDto>> GetIdeasByTopic(string topicId)
     {
         if (string.IsNullOrEmpty(topicId) || !Guid.TryParse(topicId, out Guid topicGuid))
@@ -81,7 +78,6 @@ public class IdeaService
         return ideas.Select(MapToResponseDto);
     }
 
-    // CREATE - Create new idea
     public async Task<IdeaResponseDto> CreateIdea(IdeaDto ideaDto)
     {
         var currentUserId = GetUserId();
@@ -129,7 +125,7 @@ public class IdeaService
         var idea = new Idea
         {
             Id = Guid.NewGuid(),
-            TopicId = ideaDto.TopicId,
+            TopicId = Guid.Parse(ideaDto.TopicId),
             UserId = currentUserId,
             Title = ideaDto.Title.Trim(),
             Description = ideaDto.Description.Trim(),
