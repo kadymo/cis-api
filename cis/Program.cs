@@ -22,18 +22,20 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseMySQL(builder
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<TopicService>();
+builder.Services.AddScoped<IdeaService>();
 
 builder.Services.AddScoped<ITopicRepository, TopicRepository>();
+builder.Services.AddScoped<IIdeaRepository, IdeaRepository>();
 
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer(options =>
     {
         var key = builder.Configuration["Jwt:Key"];
- 
+
         byte[] keyBytes = Encoding.UTF8.GetBytes(key);
-        
+
         var symmetricKey = new SymmetricSecurityKey(keyBytes);
-        
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             IssuerSigningKey = symmetricKey,
@@ -96,5 +98,6 @@ app.UseAuthorization();
 app.UseMiddleware<CustomAuthorizationExceptionHandler>();
 
 app.MapTopicEndpoints();
+app.MapIdeaEndpoints();
 
 app.Run();
