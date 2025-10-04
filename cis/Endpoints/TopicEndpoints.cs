@@ -60,7 +60,7 @@ public static class TopicEndpoints
             {
                 return Results.Unauthorized();
             }
-        });
+        }).RequireAuthorization("Admin");
     }
 
 }
