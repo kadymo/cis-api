@@ -72,9 +72,7 @@ public class IdeaService
             throw new ArgumentException("Invalid topic id.");
         }
 
-        var topicExists = await _topicRepository.GetTopicByIdAsync(topicGuid);
-
-        var ideas = await _ideaRepository.GetIdeasByTopicIdAsync(topicId);
+        var ideas = await _ideaRepository.GetIdeasByTopicIdAsync(topicGuid);
         return ideas.Select(MapToResponseDto);
     }
 
