@@ -32,7 +32,7 @@ public class IdeaRepository : IIdeaRepository
             .ToListAsync();
     }
 
-    public async Task<IEnumerable<Idea>> GetIdeasByTopicIdAsync(string topicId)
+    public async Task<IEnumerable<Idea>> GetIdeasByTopicIdAsync(Guid topicId)
     {
         return await _context.Ideas
             .Include(i => i.Votes)

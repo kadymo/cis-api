@@ -37,6 +37,9 @@ public class TopicService
         if (Guid.TryParse(id, out Guid topicId))
         { 
             var topic = await _repository.GetTopicByIdAsync(topicId);
+            if (topic == null)
+                throw new KeyNotFoundException("Topic not found.");
+                
             return topic;
         }
         
@@ -70,14 +73,82 @@ public class TopicService
         var topic = new Topic
         {
             Id = Guid.NewGuid(),
-            UserId = GetUserId(),
-            Title = topicDto.title,
-            Description = topicDto.description,
+            UserId = currentUserId,
+            Title = topicDto.title.Trim(),
+            Description = topicDto.description.Trim(),
         };
         
         var createdTopic = await _repository.AddTopicAsync(topic);
         return createdTopic;
     }
     
+    public async Task<Topic> UpdateTopic(string id, TopicUpdateDto topicDto)
+    {
+        var currentUserId = GetUserId();
+        if (currentUserId == null)
+        {
+            throw new UnauthorizedAccessException("User not authenticated.");
+        }
+
+        if (!Guid.TryParse(id, out Guid topicId))
+        {
+            throw new ArgumentException("Invalid topic id.");
+        }
+
+        if (string.IsNullOrWhiteSpace(topicDto.title) || string.IsNullOrWhiteSpace(topicDto.description))
+        {
+            throw new ArgumentException("Topic title and description are required.");
+        }
+
+        var existingTopic = await _repository.GetTopicByIdAsync(topicId);
+        if (existingTopic == null)
+        {
+            throw new KeyNotFoundException("Topic not found.");
+        }
+
+        if (existingTopic.UserId != currentUserId)
+        {
+            throw new UnauthorizedAccessException("You can only update your own topics.");
+        }
+
+        if (await _repository.ExistsTopicByTitleAndIdAsync(topicDto.title.Trim(), topicId))
+        {
+            throw new ArgumentException("Another topic with this title already exists.");
+        }
+
+        existingTopic.Title = topicDto.title.Trim();
+        existingTopic.Description = topicDto.description.Trim();
+        existingTopic.UpdatedAt = DateTime.UtcNow;
+
+        var updatedTopic = await _repository.UpdateTopicAsync(existingTopic);
+        return updatedTopic;
+    }
     
+    public async Task<bool> DeleteTopic(string id)
+    {
+        var currentUserId = GetUserId();
+        if (currentUserId == null)
+        {
+            throw new UnauthorizedAccessException("User not authenticated.");
+        }
+
+        if (!Guid.TryParse(id, out Guid topicId))
+        {
+            throw new ArgumentException("Invalid topic id.");
+        }
+
+        var existingTopic = await _repository.GetTopicByIdAsync(topicId);
+        if (existingTopic == null)
+        {
+            throw new KeyNotFoundException("Topic not found.");
+        }
+
+        if (existingTopic.UserId != currentUserId)
+        {
+            throw new UnauthorizedAccessException("You can only delete your own topics.");
+        }
+
+        var result = await _repository.DeleteTopicAsync(topicId);
+        return result;
+    }
 }

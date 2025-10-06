@@ -18,19 +18,24 @@ public class TopicRepository : ITopicRepository
         return await _context.Topics.ToListAsync();
     }
     
-    public async Task<Topic> GetTopicByIdAsync(Guid id)
+    public async Task<Topic?> GetTopicByIdAsync(Guid id)
     { 
         return await _context.Topics.FindAsync(id); 
     }
     
-    public async Task<Topic> GetTopicByTitleAsync(string title)
+    public async Task<Topic?> GetTopicByTitleAsync(string title)
     { 
-        return await _context.Topics.Where(t => t.Title == title).FirstAsync();
+        return await _context.Topics.FirstOrDefaultAsync(t => t.Title == title);
     }
 
     public async Task<bool> ExistsTopicByTitleAsync(string title)
     {
         return await _context.Topics.AnyAsync(t => t.Title == title);
+    }
+    
+    public async Task<bool> ExistsTopicByTitleAndIdAsync(string title, Guid id)
+    {
+        return await _context.Topics.AnyAsync(t => t.Title == title && t.Id != id);
     }
     
     public async Task<Topic> AddTopicAsync(Topic topic) {
@@ -46,9 +51,18 @@ public class TopicRepository : ITopicRepository
         return topic;
     }
     
-    public async void DeleteTopicAsync(Topic topic)
+    public async Task<bool> DeleteTopicAsync(Guid id)
     {
+        var topic = await _context.Topics
+            .Include(t => t.Ideas)
+            .ThenInclude(i => i.Votes)
+            .FirstOrDefaultAsync(t => t.Id == id);
+            
+        if (topic == null)
+            return false;
+            
         _context.Topics.Remove(topic);
         await _context.SaveChangesAsync();
+        return true;
     }
 }

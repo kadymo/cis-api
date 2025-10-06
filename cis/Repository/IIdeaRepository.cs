@@ -6,7 +6,7 @@ public interface IIdeaRepository
 {
     Task<IEnumerable<Idea>> GetAllIdeasAsync();
     Task<IEnumerable<Idea>> GetIdeasByUserIdAsync(string UserId);
-    Task<IEnumerable<Idea>> GetIdeasByTopicIdAsync(string TopicId);
+    Task<IEnumerable<Idea>> GetIdeasByTopicIdAsync(Guid TopicId);
 
     Task<Idea?> GetIdeaByIdAsync(Guid Id);
     Task<Idea?> AddIdeaAsync(Idea idea);
