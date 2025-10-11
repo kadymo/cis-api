@@ -39,7 +39,7 @@ public static class IdeaEndpoints
         });
 
         // READ - Get ideas by user
-        route.MapGet("/user/{userId}", async (string userId, IdeaService service) =>
+        route.MapGet("/users/{userId}", async (string userId, IdeaService service) =>
         {
             try
             {
@@ -77,7 +77,7 @@ public static class IdeaEndpoints
         });
 
         // READ - Get ideas by topic
-        route.MapGet("/topic/{topicId}", async (string topicId, IdeaService service) =>
+        route.MapGet("/topics/{topicId}", async (string topicId, IdeaService service) =>
         {
             try
             {
