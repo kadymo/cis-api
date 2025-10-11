@@ -215,5 +215,59 @@ public static class IdeaEndpoints
                 return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
             }
         });
+        
+        route.MapPatch("/{id}/approve", async (string id, IdeaService service) =>
+        {
+            try
+            {
+                var idea = await service.ApproveIdea(id);
+                return Results.Ok(new
+                {
+                    success = true,
+                    status = 200,
+                    message = "Idea approved successfully.",
+                    data = idea
+                });
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
+            }
+            catch (KeyNotFoundException e)
+            {
+                return Results.NotFound(new { success = false, status = 404, message = e.Message });
+            }
+            catch (Exception e)
+            {
+                return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
+            }
+        }).RequireAuthorization("Admin");
+
+        route.MapPatch("/{id}/reject", async (string id, IdeaService service) =>
+        {
+            try
+            {
+                var idea = await service.RejectIdea(id);
+                return Results.Ok(new
+                {
+                    success = true,
+                    status = 200,
+                    message = "Idea rejected successfully.",
+                    data = idea
+                });
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
+            }
+            catch (KeyNotFoundException e)
+            {
+                return Results.NotFound(new { success = false, status = 404, message = e.Message });
+            }
+            catch (Exception e)
+            {
+                return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
+            }
+        }).RequireAuthorization("Admin");
     }
 }

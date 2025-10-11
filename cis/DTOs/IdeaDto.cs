@@ -9,6 +9,7 @@ public record IdeaResponseDto(
     string UserId,
     string Title,
     string Description,
+    string Status,
     DateTime CreatedAt,
     DateTime? UpdateAt
 );

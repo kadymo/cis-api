@@ -107,6 +107,11 @@ public class VoteService
         {
             throw new ArgumentException("You cannot vote for your own ideas.");
         }
+
+        if (idea.Status != IdeaStatus.APPROVED)
+        {
+            throw new ArgumentException("You cannot vote for ideas that are not approved.");
+        }
         
         var vote = new Vote
         {

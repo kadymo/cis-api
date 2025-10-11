@@ -1,5 +1,6 @@
 using cis.DTOs;
 using cis.Models;
+using cis.Models.Enums;
 using cis.Repository;
 
 namespace cis.Services;
@@ -43,6 +44,7 @@ public class IdeaService
             idea.UserId,
             idea.Title,
             idea.Description,
+            idea.Status.ToString(),
             idea.CreatedAt,
             idea.UpdatedAt
         );
@@ -208,5 +210,45 @@ public class IdeaService
         }
 
         return await _ideaRepository.DeleteIdeaAsync(ideaId);
+    }
+    
+    public async Task<IdeaResponseDto> ApproveIdea(string id)
+    {
+        if (!Guid.TryParse(id, out Guid ideaId))
+        {
+            throw new ArgumentException("Invalid idea id.");
+        }
+
+        var idea = await _ideaRepository.GetIdeaByIdAsync(ideaId);
+        if (idea == null)
+        {
+            throw new KeyNotFoundException("Idea not found.");
+        }
+
+        idea.Status = IdeaStatus.APPROVED;
+        idea.UpdatedAt = DateTime.UtcNow;
+
+        var approvedIdea = await _ideaRepository.UpdateIdeaAsync(idea);
+        return MapToResponseDto(approvedIdea);
+    }
+    
+    public async Task<IdeaResponseDto> RejectIdea(string id)
+    {
+        if (!Guid.TryParse(id, out Guid ideaId))
+        {
+            throw new ArgumentException("Invalid idea id.");
+        }
+
+        var idea = await _ideaRepository.GetIdeaByIdAsync(ideaId);
+        if (idea == null)
+        {
+            throw new KeyNotFoundException("Idea not found.");
+        }
+
+        idea.Status = IdeaStatus.REJECTED;
+        idea.UpdatedAt = DateTime.UtcNow;
+
+        var rejectedIdea = await _ideaRepository.UpdateIdeaAsync(idea);
+        return MapToResponseDto(rejectedIdea);
     }
 }
