@@ -9,7 +9,7 @@ public static class TopicEndpoints
     {
         var route = app.MapGroup("topics").RequireAuthorization();
             
-        route.MapGet("/{id}", async (String id, TopicService service) =>
+        route.MapGet("/{id}", async (string id, TopicService service) =>
         {
             try
             {
