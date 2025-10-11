@@ -1,6 +1,7 @@
 namespace cis.DTOs;
 
 public record IdeaDto(string TopicId, string Title, string Description);
+public record UpdateIdeaDto(string Title, string Description);
 
 public record IdeaResponseDto(
     Guid Id,

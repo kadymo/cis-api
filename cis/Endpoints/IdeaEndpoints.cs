@@ -139,46 +139,80 @@ public static class IdeaEndpoints
             }
             catch (ArgumentException e)
             {
-                return Results.BadRequest(new
-                {
-                    success = false,
-                    status = 400,
-                    message = e.Message
-                });
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
             }
             catch (KeyNotFoundException e)
             {
-                return Results.NotFound(new
-                {
-                    success = false,
-                    status = 404,
-                    message = e.Message
-                });
+                return Results.NotFound(new { success = false, status = 404, message = e.Message });
             }
             catch (UnauthorizedAccessException e)
             {
-                return Results.Json(
-                    new
-                    {
-                        success = false,
-                        status = 401,
-                        message = e.Message
-                    },
-                    statusCode: 401
-                );
+                return Results.Json(new { success = false, status = 401, message = e.Message }, statusCode: 401);
             }
             catch (Exception e)
             {
-                return Results.Json(
-                    new
-                    {
-                        success = false,
-                        status = 500,
-                        message = "An error occurred while creating the idea.",
-                        error = e.Message
-                    },
-                    statusCode: 500
-                );
+                return Results.Json(new { success = false, status = 500, message = "An error occurred while creating the idea.", error = e.Message }, statusCode: 500);
+            }
+        });
+        
+        route.MapPut("/{id}", async (string id, UpdateIdeaDto dto, IdeaService service) =>
+        {
+            try
+            {
+                var idea = await service.UpdateIdea(id, dto);
+                return Results.Ok(new
+                {
+                    success = true,
+                    status = 200,
+                    message = "Idea updated successfully.",
+                    data = idea
+                });
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
+            }
+            catch (KeyNotFoundException e)
+            {
+                return Results.NotFound(new { success = false, status = 404, message = e.Message });
+            }
+            catch (UnauthorizedAccessException e)
+            {
+                return Results.Json(new { success = false, status = 401, message = e.Message }, statusCode: 401);
+            }
+            catch (Exception e)
+            {
+                return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
+            }
+        });
+
+        // DELETE - Delete an idea
+        route.MapDelete("/{id}", async (string id, IdeaService service) =>
+        {
+            try
+            {
+                var result = await service.DeleteIdea(id);
+                if (!result)
+                {
+                    return Results.NotFound(new { success = false, status = 404, message = "Idea not found." });
+                }
+                return Results.Ok(new { success = true, status = 200, message = "Idea deleted successfully." });
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
+            }
+            catch (KeyNotFoundException e)
+            {
+                 return Results.NotFound(new { success = false, status = 404, message = e.Message });
+            }
+            catch (UnauthorizedAccessException e)
+            {
+                return Results.Json(new { success = false, status = 401, message = e.Message }, statusCode: 401);
+            }
+            catch (Exception e)
+            {
+                return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
             }
         });
     }

@@ -56,6 +56,26 @@ public class IdeaRepository : IIdeaRepository
         await _context.SaveChangesAsync();
         return idea;
     }
+    
+    public async Task<Idea> UpdateIdeaAsync(Idea idea)
+    {
+        _context.Ideas.Update(idea);
+        await _context.SaveChangesAsync();
+        return idea;
+    }
+
+    public async Task<bool> DeleteIdeaAsync(Guid id)
+    {
+        var idea = await _context.Ideas.FindAsync(id);
+        if (idea == null)
+        {
+            return false;
+        }
+
+        _context.Ideas.Remove(idea);
+        await _context.SaveChangesAsync();
+        return true;
+    }
 
     public async Task<bool> ExistsIdeaByIdAsync(Guid id)
     {
