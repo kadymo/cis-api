@@ -1,0 +1,37 @@
+image: mcr.microsoft.com/dotnet/sdk:8.0
+
+stages:
+  - build
+  - test
+
+variables:
+  DOTNET_CLI_OPTS: ""
+  COVERAGE_OUTPUT_DIR: "./TestResults/coverage"
+
+cache:
+  paths:
+    - ~/.nuget/packages
+
+before_script:
+  - echo "Usando .NET CLI para build e testes"
+  - dotnet --version
+
+build:
+  stage: build
+  script:
+    - dotnet restore
+    - dotnet build --configuration Release --no-restore
+  artifacts:
+    paths:
+      - "cis/bin/Release/"
+      - "cis.tests/bin/Release/"
+      - "cis/obj/"
+      - "cis.tests/obj/"
+    expire_in: 1 week
+
+test:
+  stage: test
+  dependencies:
+    - build
+  script:
+    - dotnet test cis.tests/cis.tests.csproj --configuration Release --no-build  
