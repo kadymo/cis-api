@@ -1,5 +1,6 @@
 using cis.DTOs;
 using cis.Models;
+using cis.Models.Enums;
 using cis.Repository;
 
 namespace cis.Services;
@@ -43,6 +44,7 @@ public class IdeaService
             idea.UserId,
             idea.Title,
             idea.Description,
+            idea.Status.ToString(),
             idea.CreatedAt,
             idea.UpdatedAt
         );
@@ -134,5 +136,119 @@ public class IdeaService
         var ideaWithRelations = await _ideaRepository.GetIdeaByIdAsync(createdIdea.Id);
 
         return MapToResponseDto(ideaWithRelations!);
+    }
+    
+    public async Task<IdeaResponseDto> UpdateIdea(string id, UpdateIdeaDto ideaDto)
+    {
+        var currentUserId = GetUserId();
+        if (currentUserId == null)
+        {
+            throw new UnauthorizedAccessException("User not authenticated.");
+        }
+
+        if (!Guid.TryParse(id, out Guid ideaId))
+        {
+            throw new ArgumentException("Invalid idea id format.");
+        }
+
+        var existingIdea = await _ideaRepository.GetIdeaByIdAsync(ideaId);
+        if (existingIdea == null)
+        {
+            throw new KeyNotFoundException("Idea not found.");
+        }
+
+        if (existingIdea.UserId != currentUserId)
+        {
+            throw new UnauthorizedAccessException("You can only update your own ideas.");
+        }
+
+        if (string.IsNullOrWhiteSpace(ideaDto.Title) || string.IsNullOrWhiteSpace(ideaDto.Description))
+        {
+            throw new ArgumentException("Idea title and description are required.");
+        }
+        
+        if (ideaDto.Title.Trim().Length > 200)
+        {
+            throw new ArgumentException("Title cannot exceed 200 characters.");
+        }
+
+        if (ideaDto.Description.Trim().Length > 2000)
+        {
+            throw new ArgumentException("Description cannot exceed 2000 characters.");
+        }
+
+        existingIdea.Title = ideaDto.Title.Trim();
+        existingIdea.Description = ideaDto.Description.Trim();
+        existingIdea.UpdatedAt = DateTime.UtcNow;
+
+        var updatedIdea = await _ideaRepository.UpdateIdeaAsync(existingIdea);
+        return MapToResponseDto(updatedIdea);
+    }
+
+    public async Task<bool> DeleteIdea(string id)
+    {
+        var currentUserId = GetUserId();
+        if (currentUserId == null)
+        {
+            throw new UnauthorizedAccessException("User not authenticated.");
+        }
+
+        if (!Guid.TryParse(id, out Guid ideaId))
+        {
+            throw new ArgumentException("Invalid idea id format.");
+        }
+
+        var existingIdea = await _ideaRepository.GetIdeaByIdAsync(ideaId);
+        if (existingIdea == null)
+        {
+            throw new KeyNotFoundException("Idea not found.");
+        }
+
+        if (existingIdea.UserId != currentUserId)
+        {
+            throw new UnauthorizedAccessException("You can only delete your own ideas.");
+        }
+
+        return await _ideaRepository.DeleteIdeaAsync(ideaId);
+    }
+    
+    public async Task<IdeaResponseDto> ApproveIdea(string id)
+    {
+        if (!Guid.TryParse(id, out Guid ideaId))
+        {
+            throw new ArgumentException("Invalid idea id.");
+        }
+
+        var idea = await _ideaRepository.GetIdeaByIdAsync(ideaId);
+        if (idea == null)
+        {
+            throw new KeyNotFoundException("Idea not found.");
+        }
+
+        idea.Status = IdeaStatus.APPROVED;
+        idea.UpdatedAt = DateTime.UtcNow;
+
+        var approvedIdea = await _ideaRepository.UpdateIdeaAsync(idea);
+        return MapToResponseDto(approvedIdea);
+    }
+    
+    public async Task<IdeaResponseDto> RejectIdea(string id)
+    {
+        if (!Guid.TryParse(id, out Guid ideaId))
+        {
+            throw new ArgumentException("Invalid idea id.");
+        }
+
+        var idea = await _ideaRepository.GetIdeaByIdAsync(ideaId);
+        if (idea == null)
+        {
+            throw new KeyNotFoundException("Idea not found.");
+        }
+
+        idea.Status = IdeaStatus.REJECTED;
+        idea.UpdatedAt = DateTime.UtcNow;
+
+        var rejectedIdea = await _ideaRepository.UpdateIdeaAsync(idea);
+        return MapToResponseDto(rejectedIdea);
     }
 }

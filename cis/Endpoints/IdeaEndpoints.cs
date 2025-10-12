@@ -39,7 +39,7 @@ public static class IdeaEndpoints
         });
 
         // READ - Get ideas by user
-        route.MapGet("/user/{userId}", async (string userId, IdeaService service) =>
+        route.MapGet("/users/{userId}", async (string userId, IdeaService service) =>
         {
             try
             {
@@ -77,7 +77,7 @@ public static class IdeaEndpoints
         });
 
         // READ - Get ideas by topic
-        route.MapGet("/topic/{topicId}", async (string topicId, IdeaService service) =>
+        route.MapGet("/topics/{topicId}", async (string topicId, IdeaService service) =>
         {
             try
             {
@@ -139,47 +139,135 @@ public static class IdeaEndpoints
             }
             catch (ArgumentException e)
             {
-                return Results.BadRequest(new
-                {
-                    success = false,
-                    status = 400,
-                    message = e.Message
-                });
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
             }
             catch (KeyNotFoundException e)
             {
-                return Results.NotFound(new
-                {
-                    success = false,
-                    status = 404,
-                    message = e.Message
-                });
+                return Results.NotFound(new { success = false, status = 404, message = e.Message });
             }
             catch (UnauthorizedAccessException e)
             {
-                return Results.Json(
-                    new
-                    {
-                        success = false,
-                        status = 401,
-                        message = e.Message
-                    },
-                    statusCode: 401
-                );
+                return Results.Json(new { success = false, status = 401, message = e.Message }, statusCode: 401);
             }
             catch (Exception e)
             {
-                return Results.Json(
-                    new
-                    {
-                        success = false,
-                        status = 500,
-                        message = "An error occurred while creating the idea.",
-                        error = e.Message
-                    },
-                    statusCode: 500
-                );
+                return Results.Json(new { success = false, status = 500, message = "An error occurred while creating the idea.", error = e.Message }, statusCode: 500);
             }
         });
+        
+        route.MapPut("/{id}", async (string id, UpdateIdeaDto dto, IdeaService service) =>
+        {
+            try
+            {
+                var idea = await service.UpdateIdea(id, dto);
+                return Results.Ok(new
+                {
+                    success = true,
+                    status = 200,
+                    message = "Idea updated successfully.",
+                    data = idea
+                });
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
+            }
+            catch (KeyNotFoundException e)
+            {
+                return Results.NotFound(new { success = false, status = 404, message = e.Message });
+            }
+            catch (UnauthorizedAccessException e)
+            {
+                return Results.Json(new { success = false, status = 401, message = e.Message }, statusCode: 401);
+            }
+            catch (Exception e)
+            {
+                return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
+            }
+        });
+
+        // DELETE - Delete an idea
+        route.MapDelete("/{id}", async (string id, IdeaService service) =>
+        {
+            try
+            {
+                var result = await service.DeleteIdea(id);
+                if (!result)
+                {
+                    return Results.NotFound(new { success = false, status = 404, message = "Idea not found." });
+                }
+                return Results.Ok(new { success = true, status = 200, message = "Idea deleted successfully." });
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
+            }
+            catch (KeyNotFoundException e)
+            {
+                 return Results.NotFound(new { success = false, status = 404, message = e.Message });
+            }
+            catch (UnauthorizedAccessException e)
+            {
+                return Results.Json(new { success = false, status = 401, message = e.Message }, statusCode: 401);
+            }
+            catch (Exception e)
+            {
+                return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
+            }
+        });
+        
+        route.MapPatch("/{id}/approve", async (string id, IdeaService service) =>
+        {
+            try
+            {
+                var idea = await service.ApproveIdea(id);
+                return Results.Ok(new
+                {
+                    success = true,
+                    status = 200,
+                    message = "Idea approved successfully.",
+                    data = idea
+                });
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
+            }
+            catch (KeyNotFoundException e)
+            {
+                return Results.NotFound(new { success = false, status = 404, message = e.Message });
+            }
+            catch (Exception e)
+            {
+                return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
+            }
+        }).RequireAuthorization("Admin");
+
+        route.MapPatch("/{id}/reject", async (string id, IdeaService service) =>
+        {
+            try
+            {
+                var idea = await service.RejectIdea(id);
+                return Results.Ok(new
+                {
+                    success = true,
+                    status = 200,
+                    message = "Idea rejected successfully.",
+                    data = idea
+                });
+            }
+            catch (ArgumentException e)
+            {
+                return Results.BadRequest(new { success = false, status = 400, message = e.Message });
+            }
+            catch (KeyNotFoundException e)
+            {
+                return Results.NotFound(new { success = false, status = 404, message = e.Message });
+            }
+            catch (Exception e)
+            {
+                return Results.Json(new { success = false, status = 500, message = "An error occurred.", error = e.Message }, statusCode: 500);
+            }
+        }).RequireAuthorization("Admin");
     }
 }

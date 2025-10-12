@@ -1,4 +1,6 @@
-﻿namespace cis.Models;
+﻿using cis.Models.Enums;
+
+namespace cis.Models;
 
 public class Idea
 {
@@ -8,6 +10,8 @@ public class Idea
     
     public string Title { get; set; }
     public string Description { get; set; }
+    
+    public IdeaStatus Status { get; set; }
     
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

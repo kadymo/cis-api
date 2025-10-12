@@ -23,9 +23,11 @@ builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<TopicService>();
 builder.Services.AddScoped<IdeaService>();
+builder.Services.AddScoped<VoteService>();
 
 builder.Services.AddScoped<ITopicRepository, TopicRepository>();
 builder.Services.AddScoped<IIdeaRepository, IdeaRepository>();
+builder.Services.AddScoped<IVoteRepository, VoteRepository>();
 
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer(options =>
@@ -99,5 +101,6 @@ app.UseMiddleware<CustomAuthorizationExceptionHandler>();
 
 app.MapTopicEndpoints();
 app.MapIdeaEndpoints();
+app.MapVoteEndpoints();
 
 app.Run();

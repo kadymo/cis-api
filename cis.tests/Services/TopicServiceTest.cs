@@ -23,162 +23,169 @@ public class TopicServiceTest
         _topicService = new TopicService(_topicRepository.Object, _httpContextAccessor.Object);
     }
     
-    [Fact]
-public async void GetTopicById_ShouldReturnTopic_WhenTopicExists()
-{
-    var userId = Guid.NewGuid().ToString();
-    var topicId = Guid.NewGuid();
-    
-    // Arrange
-    var existingTopic = new Topic 
-    { 
-        Id = topicId, 
-        UserId = userId, 
-        Title = "Test Topic Title", 
-        Description = "Test Topic Description" 
-    };
-
-    _topicRepository.Setup(repo => repo.GetTopicByIdAsync(topicId)).ReturnsAsync(existingTopic);
-    
-    var claimsPrincipal = new ClaimsPrincipal();
-    claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
-    
-    _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
-    
-    // Act
-    var result = await _topicService.GetTopicById(topicId.ToString());
-    
-    // Assert
-    result.Should().NotBeNull();
-    result.Id.Should().Be(topicId);
-    result.UserId.Should().Be(userId);
-    result.Title.Should().Be(existingTopic.Title);
-    result.Description.Should().Be(existingTopic.Description);
-    
-    _topicRepository.Verify(repo => repo.GetTopicByIdAsync(topicId), Times.Once);
-}
-
-[Fact]
-public async void GetTopicById_ShouldThrowArgumentException_WhenTopicIdIsInvalid()
-{
-    var userId = Guid.NewGuid().ToString();
-    var invalidTopicId = "invalid-topic-id";
-    
-    // Arrange
-    var claimsPrincipal = new ClaimsPrincipal();
-    claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
-    
-    _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
-    
-    // Act
-    var exception = await Assert.ThrowsAsync<ArgumentException>(
-        () => _topicService.GetTopicById(invalidTopicId)
-    );
-
-    exception.Message.Should().Be("Invalid topic id.");
-    
-    // Assert
-    _topicRepository.Verify(repo => repo.GetTopicByIdAsync(It.IsAny<Guid>()), Times.Never);
-}
-
-[Fact]
-public async void GetTopicById_ShouldThrowKeyNotFoundException_WhenTopicNotFound()
-{
-    var userId = Guid.NewGuid().ToString();
-    var topicId = Guid.NewGuid();
-    
-    // Arrange
-    _topicRepository.Setup(repo => repo.GetTopicByIdAsync(topicId)).ReturnsAsync((Topic)null);
-    
-    var claimsPrincipal = new ClaimsPrincipal();
-    claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
-    
-    _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
-    
-    // Act
-    var exception = await Assert.ThrowsAsync<KeyNotFoundException>(
-        () => _topicService.GetTopicById(topicId.ToString())
-    );
-
-    exception.Message.Should().Be("Topic not found.");
-    
-    // Assert
-    _topicRepository.Verify(repo => repo.GetTopicByIdAsync(topicId), Times.Once);
-}
-
-[Fact]
-public async void GetAllTopics_ShouldReturnAllTopics_WhenTopicsExist()
-{
-    var userId = Guid.NewGuid().ToString();
-    
-    // Arrange
-    var topics = new List<Topic>
+    private void SetupUser(string userId)
     {
-        new Topic 
+        var claims = new[] { new Claim("id", userId) };
+        var identity = new ClaimsIdentity(claims);
+        var claimsPrincipal = new ClaimsPrincipal(identity);
+        var httpContext = new DefaultHttpContext { User = claimsPrincipal };
+
+        _httpContextAccessor.Setup(x => x.HttpContext).Returns(httpContext);
+    }
+    
+    [Fact]
+    public async void GetTopicById_ShouldReturnTopic_WhenTopicExists()
+    {
+        var userId = Guid.NewGuid().ToString();
+        var topicId = Guid.NewGuid();
+    
+        // Arrange
+        var existingTopic = new Topic 
         { 
-            Id = Guid.NewGuid(), 
+            Id = topicId, 
             UserId = userId, 
-            Title = "Topic 1 Title", 
-            Description = "Topic 1 Description" 
-        },
-        new Topic 
-        { 
-            Id = Guid.NewGuid(), 
-            UserId = Guid.NewGuid().ToString(), 
-            Title = "Topic 2 Title", 
-            Description = "Topic 2 Description" 
-        },
-        new Topic 
-        { 
-            Id = Guid.NewGuid(), 
-            UserId = userId, 
-            Title = "Topic 3 Title", 
-            Description = "Topic 3 Description" 
-        }
-    };
+            Title = "Test Topic Title", 
+            Description = "Test Topic Description" 
+        };
 
-    _topicRepository.Setup(repo => repo.GetAllTopicsAsync()).ReturnsAsync(topics);
+        _topicRepository.Setup(repo => repo.GetTopicByIdAsync(topicId)).ReturnsAsync(existingTopic);
     
-    var claimsPrincipal = new ClaimsPrincipal();
-    claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
+        SetupUser(userId);
     
-    _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
+        // Act
+        var result = await _topicService.GetTopicById(topicId.ToString());
     
-    // Act
-    var result = await _topicService.GetAllTopics();
+        // Assert
+        result.Should().NotBeNull();
+        result.Id.Should().Be(topicId);
+        result.UserId.Should().Be(userId);
+        result.Title.Should().Be(existingTopic.Title);
+        result.Description.Should().Be(existingTopic.Description);
     
-    // Assert
-    result.Should().NotBeNull();
-    result.Should().HaveCount(3);
-    result.Should().BeEquivalentTo(topics);
-    
-    _topicRepository.Verify(repo => repo.GetAllTopicsAsync(), Times.Once);
-}
+        _topicRepository.Verify(repo => repo.GetTopicByIdAsync(topicId), Times.Once);
+    }
 
-[Fact]
-public async void GetAllTopics_ShouldReturnEmptyList_WhenNoTopicsExist()
-{
-    var userId = Guid.NewGuid().ToString();
+    [Fact]
+    public async void GetTopicById_ShouldThrowArgumentException_WhenTopicIdIsInvalid()
+    {
+        var userId = Guid.NewGuid().ToString();
+        var invalidTopicId = "invalid-topic-id";
     
-    // Arrange
-    var emptyTopicsList = new List<Topic>();
+        // Arrange
+        var claimsPrincipal = new ClaimsPrincipal();
+        claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
+    
+        _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
+    
+        // Act
+        var exception = await Assert.ThrowsAsync<ArgumentException>(
+            () => _topicService.GetTopicById(invalidTopicId)
+        );
 
-    _topicRepository.Setup(repo => repo.GetAllTopicsAsync()).ReturnsAsync(emptyTopicsList);
+        exception.Message.Should().Be("Invalid topic id.");
     
-    var claimsPrincipal = new ClaimsPrincipal();
-    claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
+        // Assert
+        _topicRepository.Verify(repo => repo.GetTopicByIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async void GetTopicById_ShouldThrowKeyNotFoundException_WhenTopicNotFound()
+    {
+        var userId = Guid.NewGuid().ToString();
+        var topicId = Guid.NewGuid();
     
-    _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
+        // Arrange
+        _topicRepository.Setup(repo => repo.GetTopicByIdAsync(topicId)).ReturnsAsync((Topic)null);
     
-    // Act
-    var result = await _topicService.GetAllTopics();
+        var claimsPrincipal = new ClaimsPrincipal();
+        claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
     
-    // Assert
-    result.Should().NotBeNull();
-    result.Should().BeEmpty();
+        _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
     
-    _topicRepository.Verify(repo => repo.GetAllTopicsAsync(), Times.Once);
-}
+        // Act
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _topicService.GetTopicById(topicId.ToString())
+        );
+
+        exception.Message.Should().Be("Topic not found.");
+    
+        // Assert
+        _topicRepository.Verify(repo => repo.GetTopicByIdAsync(topicId), Times.Once);
+    }
+
+    [Fact]
+    public async void GetAllTopics_ShouldReturnAllTopics_WhenTopicsExist()
+    {
+        var userId = Guid.NewGuid().ToString();
+    
+        // Arrange
+        var topics = new List<Topic>
+        {
+            new Topic 
+            { 
+                Id = Guid.NewGuid(), 
+                UserId = userId, 
+                Title = "Topic 1 Title", 
+                Description = "Topic 1 Description" 
+            },
+            new Topic 
+            { 
+                Id = Guid.NewGuid(), 
+                UserId = Guid.NewGuid().ToString(), 
+                Title = "Topic 2 Title", 
+                Description = "Topic 2 Description" 
+            },
+            new Topic 
+            { 
+                Id = Guid.NewGuid(), 
+                UserId = userId, 
+                Title = "Topic 3 Title", 
+                Description = "Topic 3 Description" 
+            }
+        };
+
+        _topicRepository.Setup(repo => repo.GetAllTopicsAsync()).ReturnsAsync(topics);
+    
+        var claimsPrincipal = new ClaimsPrincipal();
+        claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
+    
+        _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
+    
+        // Act
+        var result = await _topicService.GetAllTopics();
+    
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().HaveCount(3);
+        result.Should().BeEquivalentTo(topics);
+    
+        _topicRepository.Verify(repo => repo.GetAllTopicsAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async void GetAllTopics_ShouldReturnEmptyList_WhenNoTopicsExist()
+    {
+        var userId = Guid.NewGuid().ToString();
+    
+        // Arrange
+        var emptyTopicsList = new List<Topic>();
+
+        _topicRepository.Setup(repo => repo.GetAllTopicsAsync()).ReturnsAsync(emptyTopicsList);
+    
+        var claimsPrincipal = new ClaimsPrincipal();
+        claimsPrincipal.AddIdentity(new ClaimsIdentity(new Claim[] { new Claim("id", userId) }));
+    
+        _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = claimsPrincipal });
+    
+        // Act
+        var result = await _topicService.GetAllTopics();
+    
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().BeEmpty();
+    
+        _topicRepository.Verify(repo => repo.GetAllTopicsAsync(), Times.Once);
+    }
 
     
     [Fact]

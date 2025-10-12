@@ -10,5 +10,9 @@ public interface IIdeaRepository
 
     Task<Idea?> GetIdeaByIdAsync(Guid Id);
     Task<Idea?> AddIdeaAsync(Idea idea);
+    
+    Task<Idea?> UpdateIdeaAsync(Idea idea);
+    Task<bool> DeleteIdeaAsync(Guid Id);
+    
     Task<bool> ExistsIdeaByIdAsync(Guid Id);
 }
