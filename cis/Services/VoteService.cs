@@ -95,7 +95,7 @@ public class VoteService
         var idea = await _ideaRepository.GetIdeaByIdAsync(ideaId);
         if (idea == null)
         {
-            throw new KeyNotFoundException($"Topic with id {voteDto.IdeaId} does not exist.");
+            throw new KeyNotFoundException($"Idea with id {voteDto.IdeaId} does not exist.");
         }
 
         if (idea.Votes.Any(v => v.UserId == currentUserId))
