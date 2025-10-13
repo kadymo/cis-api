@@ -14,14 +14,16 @@ public class IdeaServiceTest
     private readonly IdeaService _ideaService;
     private readonly Mock<IIdeaRepository> _ideaRepository;
     private readonly Mock<ITopicRepository> _topicRepository;
+    private readonly Mock<IVoteRepository> _voteRepository;
     private readonly Mock<IHttpContextAccessor> _httpContextAccessor;
     
     public IdeaServiceTest()
     {
         _ideaRepository = new Mock<IIdeaRepository>();
         _topicRepository = new Mock<ITopicRepository>();
+        _voteRepository = new Mock<IVoteRepository>();
         _httpContextAccessor = new Mock<IHttpContextAccessor>();
-        _ideaService = new IdeaService(_ideaRepository.Object, _topicRepository.Object, _httpContextAccessor.Object);
+        _ideaService = new IdeaService(_ideaRepository.Object, _topicRepository.Object, _voteRepository.Object, _httpContextAccessor.Object);
     }
     
     private void SetupUser(string userId)
@@ -296,7 +298,7 @@ public class IdeaServiceTest
         
         // Arrange
         var ideaDto = new IdeaDto(topicId.ToString(), "Idea 1 Title", "Idea 1 Description");
-        var createdIdea = new Idea { Id = Guid.NewGuid(), TopicId = topicId, UserId = userId, Title = ideaDto.Title, Description = ideaDto.Description };
+        var createdIdea = new Idea { Id = Guid.NewGuid(), TopicId = topicId, UserId = userId, Title = ideaDto.Title, Description = ideaDto.Description, Votes = new List<Vote>()};
         
         _topicRepository.Setup(repo => repo.GetTopicByIdAsync(It.IsAny<Guid>())).ReturnsAsync(new Topic { Id = topicId, UserId = userId, Title = "Topic 1 Title", Description = "Topic 1 Description"});
         _ideaRepository.Setup(repo => repo.AddIdeaAsync(It.IsAny<Idea>())).ReturnsAsync(createdIdea);
@@ -309,7 +311,7 @@ public class IdeaServiceTest
         
         // Assert
         
-        result.Id.Should().Be(createdIdea.Id);
+        result.Id.Should().Be(createdIdea.Id.ToString());
         result.UserId.Should().Be(createdIdea.UserId);
         result.Title.Should().Be(createdIdea.Title);
         result.Description.Should().Be(createdIdea.Description);
@@ -332,7 +334,7 @@ public class IdeaServiceTest
         SetupUser(userId);
 
         var updateDto = new UpdateIdeaDto("Updated Title", "Updated Description");
-        var existingIdea = new Idea { Id = ideaId, UserId = userId, Title = "Old Title", Description = "Old Desc" };
+        var existingIdea = new Idea { Id = ideaId, UserId = userId, Title = "Old Title", Description = "Old Desc", Votes = new List<Vote>()};
 
         _ideaRepository.Setup(repo => repo.GetIdeaByIdAsync(ideaId)).ReturnsAsync(existingIdea);
         _ideaRepository.Setup(repo => repo.UpdateIdeaAsync(It.IsAny<Idea>())).ReturnsAsync((Idea idea) => idea);

@@ -39,17 +39,29 @@ public static class IdeaEndpoints
         });
 
         // READ - Get ideas by user
-        route.MapGet("/users/{userId}", async (string userId, IdeaService service) =>
+        route.MapGet("/users/{userId}", async (string userId, string? orderBy, IdeaService service) =>
         {
             try
             {
                 var ideas = await service.GetIdeasByUser(userId);
+                var data = ideas;
+                
+                switch (orderBy)
+                {
+                    case "title":
+                        data = ideas.OrderBy(i => i.Title);
+                        break;
+                    case "voteCount":
+                        data = ideas.OrderByDescending(i => i.VoteCount);
+                        break;
+                }
+                
                 return Results.Ok(new
                 {
                     success = true,
                     status = 200,
                     message = "User ideas retrieved successfully.",
-                    data = ideas
+                    data
                 });
             }
             catch (ArgumentException e)
@@ -77,17 +89,29 @@ public static class IdeaEndpoints
         });
 
         // READ - Get ideas by topic
-        route.MapGet("/topics/{topicId}", async (string topicId, IdeaService service) =>
+        route.MapGet("/topics/{topicId}", async (string topicId, string? orderBy, IdeaService service) =>
         {
             try
             {
                 var ideas = await service.GetIdeasByTopic(topicId);
+                var data = ideas;
+                
+                switch (orderBy)
+                {
+                    case "title":
+                        data = ideas.OrderBy(i => i.Title);
+                        break;
+                    case "voteCount":
+                        data = ideas.OrderByDescending(i => i.VoteCount);
+                        break;
+                }
+                
                 return Results.Ok(new
                 {
                     success = true,
                     status = 200,
                     message = "Topic ideas retrieved successfully.",
-                    data = ideas
+                    data
                 });
             }
             catch (ArgumentException e)
@@ -107,6 +131,38 @@ public static class IdeaEndpoints
                     status = 404,
                     message = e.Message
                 });
+            }
+            catch (Exception e)
+            {
+                return Results.Json(
+                    new
+                    {
+                        success = false,
+                        status = 500,
+                        message = "An error occurred while retrieving topic ideas.",
+                        error = e.Message
+                    },
+                    statusCode: 500
+                );
+            }
+        });
+        
+        route.MapGet("/voted", async (IdeaService service) =>
+        {
+            try
+            {
+                var ideas = service.GetIdeasVotedByCurrentUser();
+                return Results.Ok(new
+                {
+                    success = true,
+                    status = 200,
+                    message = "Topic ideas retrieved successfully.",
+                    ideas
+                });
+            }
+            catch (UnauthorizedAccessException e)
+            {
+                return Results.Json(new { success = false, status = 401, message = e.Message }, statusCode: 401);
             }
             catch (Exception e)
             {

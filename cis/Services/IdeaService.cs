@@ -9,15 +9,18 @@ public class IdeaService
 {
     private readonly IIdeaRepository _ideaRepository;
     private readonly ITopicRepository _topicRepository;
+    private readonly IVoteRepository _voteRepository;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     public IdeaService(
         IIdeaRepository ideaRepository,
         ITopicRepository topicRepository,
+        IVoteRepository voteRepository,
         IHttpContextAccessor httpContextAccessor)
     {
         _ideaRepository = ideaRepository;
         _topicRepository = topicRepository;
+        _voteRepository = voteRepository;
         _httpContextAccessor = httpContextAccessor;
     }
 
@@ -39,14 +42,15 @@ public class IdeaService
     private IdeaResponseDto MapToResponseDto(Idea idea)
     {
         return new IdeaResponseDto(
-            idea.Id,
+            idea.Id.ToString(),
             idea.TopicId,
             idea.UserId,
             idea.Title,
             idea.Description,
             idea.Status.ToString(),
             idea.CreatedAt,
-            idea.UpdatedAt
+            idea.UpdatedAt,
+            idea.Votes.Count
         );
     }
 
@@ -64,6 +68,22 @@ public class IdeaService
         }
 
         var ideas = await _ideaRepository.GetIdeasByUserIdAsync(userId);
+        
+        return ideas.Select(MapToResponseDto);
+    }
+    
+    public async Task<IEnumerable<IdeaResponseDto>> GetIdeasVotedByCurrentUser()
+    {
+        var currentUserId = GetUserId();
+        if (currentUserId == null)
+        {
+            throw new UnauthorizedAccessException("User not authenticated.");
+        }
+
+        var currentUserIdeas = await _ideaRepository.GetAllIdeasAsync();
+        var currentUserVotes = await _voteRepository.GetVotesByUserIdAsync(Guid.Parse(currentUserId));
+        
+        var ideas = currentUserIdeas.Where(idea => currentUserVotes.Any(vote => vote.IdeaId == idea.Id));
         return ideas.Select(MapToResponseDto);
     }
 
@@ -77,7 +97,7 @@ public class IdeaService
         var ideas = await _ideaRepository.GetIdeasByTopicIdAsync(topicGuid);
         return ideas.Select(MapToResponseDto);
     }
-
+    
     public async Task<IdeaResponseDto> CreateIdea(IdeaDto ideaDto)
     {
         var currentUserId = GetUserId();

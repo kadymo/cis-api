@@ -22,7 +22,7 @@ public class VoteService
     {
         return new VoteResponseDto(
             vote.Id.ToString(),
-            vote.UserId,
+            vote.IdeaId.ToString(),
             vote.Type,
             vote.VotedAt
         );
