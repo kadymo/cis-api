@@ -41,7 +41,7 @@ builder.Services.AddAuthentication("Bearer")
         options.TokenValidationParameters = new TokenValidationParameters
         {
             IssuerSigningKey = symmetricKey,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],  
             ValidateIssuer = true,
             ValidateAudience = false,
             ValidateLifetime = true,
