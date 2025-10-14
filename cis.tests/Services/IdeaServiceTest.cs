@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using cis.DTOs;
 using cis.Models;
+using cis.Models.Enums;
 using cis.Repository;
 using cis.Services;
 using FluentAssertions;
@@ -34,6 +35,69 @@ public class IdeaServiceTest
         var httpContext = new DefaultHttpContext { User = claimsPrincipal };
 
         _httpContextAccessor.Setup(x => x.HttpContext).Returns(httpContext);
+    }
+    
+    // Testes para GetAllIdeas
+    [Fact]
+    public async Task GetAllIdeas_ShouldReturnAllIdeas_WhenIdeasExist()
+    {
+        // Arrange
+        var ideas = new List<Idea>
+        {
+            new Idea 
+            { 
+                Id = Guid.NewGuid(), 
+                TopicId = Guid.NewGuid(), 
+                UserId = Guid.NewGuid().ToString(), 
+                Title = "Idea 1 Title", 
+                Description = "Idea 1 Description",
+                Status = IdeaStatus.PENDING,
+                Votes = new List<Vote>()
+            },
+            new Idea 
+            { 
+                Id = Guid.NewGuid(), 
+                TopicId = Guid.NewGuid(), 
+                UserId = Guid.NewGuid().ToString(), 
+                Title = "Idea 2 Title", 
+                Description = "Idea 2 Description",
+                Status = IdeaStatus.APPROVED,
+                Votes = new List<Vote>()
+            }
+        };
+
+        _ideaRepository.Setup(repo => repo.GetAllIdeasAsync()).ReturnsAsync(ideas);
+
+        // Act
+        var result = await _ideaService.GetAllIdeas();
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().HaveCount(2);
+        
+        var resultList = result.ToList();
+        resultList[0].Title.Should().Be("Idea 1 Title");
+        resultList[1].Title.Should().Be("Idea 2 Title");
+        
+        _ideaRepository.Verify(repo => repo.GetAllIdeasAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAllIdeas_ShouldReturnEmptyList_WhenNoIdeasExist()
+    {
+        // Arrange
+        var emptyIdeasList = new List<Idea>();
+
+        _ideaRepository.Setup(repo => repo.GetAllIdeasAsync()).ReturnsAsync(emptyIdeasList);
+
+        // Act
+        var result = await _ideaService.GetAllIdeas();
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().BeEmpty();
+        
+        _ideaRepository.Verify(repo => repo.GetAllIdeasAsync(), Times.Once);
     }
     
     [Fact]
@@ -114,6 +178,229 @@ public class IdeaServiceTest
         
         // Assert
         _ideaRepository.Verify(repo => repo.GetIdeasByTopicIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+    
+    [Fact]
+    public async Task GetIdeasVotedByCurrentUser_ShouldReturnIdeasVotedByUser_WhenUserIsAuthenticated()
+    {
+        // Arrange
+        var userId = Guid.NewGuid().ToString();
+        var ideaId1 = Guid.NewGuid();
+        var ideaId2 = Guid.NewGuid();
+        var ideaId3 = Guid.NewGuid();
+        
+        SetupUser(userId);
+
+        var allIdeas = new List<Idea>
+        {
+            new Idea { Id = ideaId1, Title = "Idea 1", Votes = new List<Vote>() },
+            new Idea { Id = ideaId2, Title = "Idea 2", Votes = new List<Vote>() },
+            new Idea { Id = ideaId3, Title = "Idea 3", Votes = new List<Vote>() }
+        };
+
+        var userVotes = new List<Vote>
+        {
+            new Vote { Id = Guid.NewGuid(), UserId = userId, IdeaId = ideaId1 },
+            new Vote { Id = Guid.NewGuid(), UserId = userId, IdeaId = ideaId3 }
+        };
+
+        _ideaRepository.Setup(repo => repo.GetAllIdeasAsync()).ReturnsAsync(allIdeas);
+        _voteRepository.Setup(repo => repo.GetVotesByUserIdAsync(Guid.Parse(userId))).ReturnsAsync(userVotes);
+
+        // Act
+        var result = await _ideaService.GetIdeasVotedByCurrentUser();
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().HaveCount(2);
+        
+        var resultList = result.ToList();
+        resultList.Should().Contain(idea => idea.Title == "Idea 1");
+        resultList.Should().Contain(idea => idea.Title == "Idea 3");
+        
+        _ideaRepository.Verify(repo => repo.GetAllIdeasAsync(), Times.Once);
+        _voteRepository.Verify(repo => repo.GetVotesByUserIdAsync(Guid.Parse(userId)), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetIdeasVotedByCurrentUser_ShouldReturnEmptyList_WhenUserHasNoVotes()
+    {
+        // Arrange
+        var userId = Guid.NewGuid().ToString();
+        SetupUser(userId);
+
+        var allIdeas = new List<Idea>
+        {
+            new Idea { Id = Guid.NewGuid(), Title = "Idea 1", Votes = new List<Vote>() },
+            new Idea { Id = Guid.NewGuid(), Title = "Idea 2", Votes = new List<Vote>() }
+        };
+
+        var emptyVotes = new List<Vote>();
+
+        _ideaRepository.Setup(repo => repo.GetAllIdeasAsync()).ReturnsAsync(allIdeas);
+        _voteRepository.Setup(repo => repo.GetVotesByUserIdAsync(Guid.Parse(userId))).ReturnsAsync(emptyVotes);
+
+        // Act
+        var result = await _ideaService.GetIdeasVotedByCurrentUser();
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().BeEmpty();
+        
+        _ideaRepository.Verify(repo => repo.GetAllIdeasAsync(), Times.Once);
+        _voteRepository.Verify(repo => repo.GetVotesByUserIdAsync(Guid.Parse(userId)), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetIdeasVotedByCurrentUser_ShouldThrowUnauthorizedAccessException_WhenUserIsNotAuthenticated()
+    {
+        // Arrange
+        _httpContextAccessor.Setup(x => x.HttpContext).Returns(new DefaultHttpContext { User = null });
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _ideaService.GetIdeasVotedByCurrentUser());
+        exception.Message.Should().Be("User not authenticated.");
+        
+        _ideaRepository.Verify(repo => repo.GetAllIdeasAsync(), Times.Never);
+        _voteRepository.Verify(repo => repo.GetVotesByUserIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ApproveIdea_ShouldReturnApprovedIdea_WhenIdeaExists()
+    {
+        // Arrange
+        var ideaId = Guid.NewGuid();
+        var existingIdea = new Idea 
+        { 
+            Id = ideaId, 
+            Title = "Test Idea", 
+            Description = "Test Description",
+            Status = IdeaStatus.PENDING,
+            Votes = new List<Vote>()
+        };
+
+        var approvedIdea = new Idea 
+        { 
+            Id = ideaId, 
+            Title = "Test Idea", 
+            Description = "Test Description",
+            Status = IdeaStatus.APPROVED,
+            UpdatedAt = DateTime.UtcNow,
+            Votes = new List<Vote>()
+        };
+
+        _ideaRepository.Setup(repo => repo.GetIdeaByIdAsync(ideaId)).ReturnsAsync(existingIdea);
+        _ideaRepository.Setup(repo => repo.UpdateIdeaAsync(It.IsAny<Idea>())).ReturnsAsync(approvedIdea);
+
+        // Act
+        var result = await _ideaService.ApproveIdea(ideaId.ToString());
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Status.Should().Be("APPROVED");
+        result.Id.Should().Be(ideaId.ToString());
+        
+        _ideaRepository.Verify(repo => repo.GetIdeaByIdAsync(ideaId), Times.Once);
+        _ideaRepository.Verify(repo => repo.UpdateIdeaAsync(It.Is<Idea>(i => i.Status == IdeaStatus.APPROVED)), Times.Once);
+    }
+
+    [Fact]
+    public async Task ApproveIdea_ShouldThrowArgumentException_WhenIdeaIdIsInvalid()
+    {
+        // Arrange
+        var invalidIdeaId = "invalid-idea-id";
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _ideaService.ApproveIdea(invalidIdeaId));
+        exception.Message.Should().Be("Invalid idea id.");
+        
+        _ideaRepository.Verify(repo => repo.GetIdeaByIdAsync(It.IsAny<Guid>()), Times.Never);
+        _ideaRepository.Verify(repo => repo.UpdateIdeaAsync(It.IsAny<Idea>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ApproveIdea_ShouldThrowKeyNotFoundException_WhenIdeaDoesNotExist()
+    {
+        // Arrange
+        var ideaId = Guid.NewGuid();
+        
+        _ideaRepository.Setup(repo => repo.GetIdeaByIdAsync(ideaId)).ReturnsAsync((Idea)null);
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() => _ideaService.ApproveIdea(ideaId.ToString()));
+        exception.Message.Should().Be("Idea not found.");
+        
+        _ideaRepository.Verify(repo => repo.GetIdeaByIdAsync(ideaId), Times.Once);
+        _ideaRepository.Verify(repo => repo.UpdateIdeaAsync(It.IsAny<Idea>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RejectIdea_ShouldReturnRejectedIdea_WhenIdeaExists()
+    {
+        // Arrange
+        var ideaId = Guid.NewGuid();
+        var existingIdea = new Idea 
+        { 
+            Id = ideaId, 
+            Title = "Test Idea", 
+            Description = "Test Description",
+            Status = IdeaStatus.PENDING,
+            Votes = new List<Vote>()
+        };
+
+        var rejectedIdea = new Idea 
+        { 
+            Id = ideaId, 
+            Title = "Test Idea", 
+            Description = "Test Description",
+            Status = IdeaStatus.REJECTED,
+            UpdatedAt = DateTime.UtcNow,
+            Votes = new List<Vote>()
+        };
+
+        _ideaRepository.Setup(repo => repo.GetIdeaByIdAsync(ideaId)).ReturnsAsync(existingIdea);
+        _ideaRepository.Setup(repo => repo.UpdateIdeaAsync(It.IsAny<Idea>())).ReturnsAsync(rejectedIdea);
+
+        // Act
+        var result = await _ideaService.RejectIdea(ideaId.ToString());
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Status.Should().Be("REJECTED");
+        result.Id.Should().Be(ideaId.ToString());
+        
+        _ideaRepository.Verify(repo => repo.GetIdeaByIdAsync(ideaId), Times.Once);
+        _ideaRepository.Verify(repo => repo.UpdateIdeaAsync(It.Is<Idea>(i => i.Status == IdeaStatus.REJECTED)), Times.Once);
+    }
+
+    [Fact]
+    public async Task RejectIdea_ShouldThrowArgumentException_WhenIdeaIdIsInvalid()
+    {
+        // Arrange
+        var invalidIdeaId = "invalid-idea-id";
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _ideaService.RejectIdea(invalidIdeaId));
+        exception.Message.Should().Be("Invalid idea id.");
+        
+        _ideaRepository.Verify(repo => repo.GetIdeaByIdAsync(It.IsAny<Guid>()), Times.Never);
+        _ideaRepository.Verify(repo => repo.UpdateIdeaAsync(It.IsAny<Idea>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RejectIdea_ShouldThrowKeyNotFoundException_WhenIdeaDoesNotExist()
+    {
+        // Arrange
+        var ideaId = Guid.NewGuid();
+        
+        _ideaRepository.Setup(repo => repo.GetIdeaByIdAsync(ideaId)).ReturnsAsync((Idea)null);
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() => _ideaService.RejectIdea(ideaId.ToString()));
+        exception.Message.Should().Be("Idea not found.");
+        
+        _ideaRepository.Verify(repo => repo.GetIdeaByIdAsync(ideaId), Times.Once);
+        _ideaRepository.Verify(repo => repo.UpdateIdeaAsync(It.IsAny<Idea>()), Times.Never);
     }
     
     [Fact]

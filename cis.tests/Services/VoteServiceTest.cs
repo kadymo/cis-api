@@ -34,6 +34,273 @@ public class VoteServiceTest
 
         _httpContextAccessor.Setup(x => x.HttpContext).Returns(httpContext);
     }
+    
+        [Fact]
+    public async Task GetVoteById_ShouldReturnVote_WhenVoteExists()
+    {
+        // Arrange
+        var voteId = Guid.NewGuid();
+        var userId = Guid.NewGuid().ToString();
+        var ideaId = Guid.NewGuid();
+        
+        var existingVote = new Vote 
+        { 
+            Id = voteId, 
+            UserId = userId, 
+            IdeaId = ideaId, 
+            Type = VoteType.UPVOTE,
+            VotedAt = DateTime.UtcNow
+        };
+
+        _voteRepository.Setup(repo => repo.GetVoteByIdAsync(voteId)).ReturnsAsync(existingVote);
+
+        // Act
+        var result = await _voteService.GetVoteById(voteId.ToString());
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Id.Should().Be(voteId);
+        result.UserId.Should().Be(userId);
+        result.IdeaId.Should().Be(ideaId);
+        result.Type.Should().Be(VoteType.UPVOTE);
+        
+        _voteRepository.Verify(repo => repo.GetVoteByIdAsync(voteId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetVoteById_ShouldThrowArgumentException_WhenVoteIdIsInvalid()
+    {
+        // Arrange
+        var invalidVoteId = "invalid-vote-id";
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _voteService.GetVoteById(invalidVoteId));
+        exception.Message.Should().Be("Invalid vote id.");
+        
+        _voteRepository.Verify(repo => repo.GetVoteByIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetVoteById_ShouldThrowKeyNotFoundException_WhenVoteDoesNotExist()
+    {
+        // Arrange
+        var voteId = Guid.NewGuid();
+        
+        _voteRepository.Setup(repo => repo.GetVoteByIdAsync(voteId)).ReturnsAsync((Vote)null);
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() => _voteService.GetVoteById(voteId.ToString()));
+        exception.Message.Should().Be("Vote not found.");
+        
+        _voteRepository.Verify(repo => repo.GetVoteByIdAsync(voteId), Times.Once);
+    }
+
+    // Testes para GetVotesByUser
+    [Fact]
+    public async Task GetVotesByUser_ShouldReturnVoteResponseDtos_WhenUserHasVotes()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var ideaId1 = Guid.NewGuid();
+        var ideaId2 = Guid.NewGuid();
+        
+        var votes = new List<Vote>
+        {
+            new Vote 
+            { 
+                Id = Guid.NewGuid(), 
+                UserId = userId.ToString(), 
+                IdeaId = ideaId1, 
+                Type = VoteType.UPVOTE,
+                VotedAt = DateTime.UtcNow 
+            },
+            new Vote 
+            { 
+                Id = Guid.NewGuid(), 
+                UserId = userId.ToString(), 
+                IdeaId = ideaId2, 
+                Type = VoteType.DOWNVOTE,
+                VotedAt = DateTime.UtcNow 
+            }
+        };
+
+        _voteRepository.Setup(repo => repo.GetVotesByUserIdAsync(userId)).ReturnsAsync(votes);
+
+        // Act
+        var result = await _voteService.GetVotesByUser(userId.ToString());
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().HaveCount(2);
+        
+        var resultList = result.ToList();
+        resultList[0].Type.Should().Be(VoteType.UPVOTE);
+        resultList[1].Type.Should().Be(VoteType.DOWNVOTE);
+        
+        _voteRepository.Verify(repo => repo.GetVotesByUserIdAsync(userId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetVotesByUser_ShouldReturnEmptyList_WhenUserHasNoVotes()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var emptyVotes = new List<Vote>();
+
+        _voteRepository.Setup(repo => repo.GetVotesByUserIdAsync(userId)).ReturnsAsync(emptyVotes);
+
+        // Act
+        var result = await _voteService.GetVotesByUser(userId.ToString());
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().BeEmpty();
+        
+        _voteRepository.Verify(repo => repo.GetVotesByUserIdAsync(userId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetVotesByUser_ShouldThrowArgumentException_WhenUserIdIsInvalid()
+    {
+        // Arrange
+        var invalidUserId = "invalid-user-id";
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _voteService.GetVotesByUser(invalidUserId));
+        exception.Message.Should().Be("Invalid user id.");
+        
+        _voteRepository.Verify(repo => repo.GetVotesByUserIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetVotesByUser_ShouldThrowArgumentException_WhenUserIdIsNull()
+    {
+        // Arrange
+        string nullUserId = null;
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _voteService.GetVotesByUser(nullUserId));
+        exception.Message.Should().Be("Invalid user id.");
+        
+        _voteRepository.Verify(repo => repo.GetVotesByUserIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetVotesByUser_ShouldThrowArgumentException_WhenUserIdIsEmpty()
+    {
+        // Arrange
+        var emptyUserId = string.Empty;
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _voteService.GetVotesByUser(emptyUserId));
+        exception.Message.Should().Be("Invalid user id.");
+        
+        _voteRepository.Verify(repo => repo.GetVotesByUserIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    // Testes para GetVotesByIdea
+    [Fact]
+    public async Task GetVotesByIdea_ShouldReturnVoteResponseDtos_WhenIdeaHasVotes()
+    {
+        // Arrange
+        var ideaId = Guid.NewGuid();
+        var userId1 = Guid.NewGuid().ToString();
+        var userId2 = Guid.NewGuid().ToString();
+        
+        var votes = new List<Vote>
+        {
+            new Vote 
+            { 
+                Id = Guid.NewGuid(), 
+                UserId = userId1, 
+                IdeaId = ideaId, 
+                Type = VoteType.UPVOTE,
+                VotedAt = DateTime.UtcNow 
+            },
+            new Vote 
+            { 
+                Id = Guid.NewGuid(), 
+                UserId = userId2, 
+                IdeaId = ideaId, 
+                Type = VoteType.DOWNVOTE,
+                VotedAt = DateTime.UtcNow 
+            }
+        };
+
+        _voteRepository.Setup(repo => repo.GetVotesByIdeaIdAsync(ideaId)).ReturnsAsync(votes);
+
+        // Act
+        var result = await _voteService.GetVotesByIdea(ideaId.ToString());
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().HaveCount(2);
+        
+        var resultList = result.ToList();
+        resultList[0].Type.Should().Be(VoteType.UPVOTE);
+        resultList[1].Type.Should().Be(VoteType.DOWNVOTE);
+        
+        _voteRepository.Verify(repo => repo.GetVotesByIdeaIdAsync(ideaId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetVotesByIdea_ShouldReturnEmptyList_WhenIdeaHasNoVotes()
+    {
+        // Arrange
+        var ideaId = Guid.NewGuid();
+        var emptyVotes = new List<Vote>();
+
+        _voteRepository.Setup(repo => repo.GetVotesByIdeaIdAsync(ideaId)).ReturnsAsync(emptyVotes);
+
+        // Act
+        var result = await _voteService.GetVotesByIdea(ideaId.ToString());
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().BeEmpty();
+        
+        _voteRepository.Verify(repo => repo.GetVotesByIdeaIdAsync(ideaId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetVotesByIdea_ShouldThrowArgumentException_WhenIdeaIdIsInvalid()
+    {
+        // Arrange
+        var invalidIdeaId = "invalid-idea-id";
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _voteService.GetVotesByIdea(invalidIdeaId));
+        exception.Message.Should().Be("Invalid idea id.");
+        
+        _voteRepository.Verify(repo => repo.GetVotesByIdeaIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetVotesByIdea_ShouldThrowArgumentException_WhenIdeaIdIsNull()
+    {
+        // Arrange
+        string nullIdeaId = null;
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _voteService.GetVotesByIdea(nullIdeaId));
+        exception.Message.Should().Be("Invalid idea id.");
+        
+        _voteRepository.Verify(repo => repo.GetVotesByIdeaIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetVotesByIdea_ShouldThrowArgumentException_WhenIdeaIdIsEmpty()
+    {
+        // Arrange
+        var emptyIdeaId = string.Empty;
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _voteService.GetVotesByIdea(emptyIdeaId));
+        exception.Message.Should().Be("Invalid idea id.");
+        
+        _voteRepository.Verify(repo => repo.GetVotesByIdeaIdAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
 
     [Fact]
     public async Task CreateVote_ShouldThrowUnauthorizedAccessException_WhenUserIsNotAuthenticated()
