@@ -10,17 +10,29 @@ public static class IdeaEndpoints
         var route = app.MapGroup("ideas").RequireAuthorization();
 
         // READ - Get all ideas
-        route.MapGet("/", async (IdeaService service) =>
+        route.MapGet("/", async (string? orderBy, IdeaService service) =>
         {
             try
             {
                 var ideas = await service.GetAllIdeas();
+                var data = ideas;
+                
+                switch (orderBy)
+                {
+                    case "title":
+                        data = ideas.OrderBy(i => i.Title);
+                        break;
+                    case "voteCount":
+                        data = ideas.OrderByDescending(i => i.VoteCount);
+                        break;
+                }
+                
                 return Results.Ok(new
                 {
                     success = true,
                     status = 200,
                     message = "Ideas retrieved successfully.",
-                    data = ideas
+                    data
                 });
             }
             catch (Exception e)
